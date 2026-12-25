@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gmail URL生成ツール v0.11</title>
+  <title>Gmail URL生成ツール v0.12</title>
   <style>
     :root {
       color-scheme: light;
@@ -534,6 +534,87 @@
       border-color: var(--primary);
     }
 
+    .from-cell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      width: fit-content;
+    }
+
+    .mode-switch-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-switch-btn:hover {
+      color: var(--text-main);
+    }
+
+    .mode-switch-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .from-mode-panel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .from-mode-panel.hidden {
+      display: none;
+    }
+
+    .mail-select {
+      padding: 5px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      outline: none;
+      max-width: 260px;
+    }
+
+    .mail-select:focus {
+      border-color: var(--primary);
+    }
+
+    .mail-text-input {
+      flex: 1;
+      min-width: 190px;
+      padding: 5px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .mail-text-input:focus {
+      border-color: var(--primary);
+    }
+
     .field-hint {
       font-size: 12px;
       color: var(--text-sub);
@@ -887,7 +968,7 @@
       <div class="app-brand">
         <span class="app-logo">M</span>
         <span>Gmail URL生成ツール</span>
-        <span class="version-badge">v0.11</span>
+        <span class="version-badge">v0.12</span>
       </div>
     </div>
     <div class="header-actions">
@@ -934,11 +1015,24 @@
         </div>
 
         <div class="mail-form">
-          <div class="mail-row">
-            <label class="mail-label" for="inputFrom">From (番号)</label>
-            <div class="mail-input-wrap">
-              <input type="number" class="mail-num-input" id="inputFrom" min="0" value="0">
-              <span class="field-hint">ログイン中のGmailアカウント番号（1つ目=0、2つ目=1…）</span>
+          <div class="mail-row" style="align-items:flex-start;">
+            <label class="mail-label" style="padding-top:5px;">From</label>
+            <div class="from-cell">
+              <div class="mode-switch" role="group" aria-label="送信元指定方式">
+                <button type="button" class="mode-switch-btn active" id="btnModeIndex">番号指定 (u/0)</button>
+                <button type="button" class="mode-switch-btn" id="btnModeEmail">メールアドレス指定 (authuser)</button>
+              </div>
+              <div class="from-mode-panel" id="fromIndexPanel">
+                <input type="number" class="mail-num-input" id="inputFrom" min="0" value="0">
+                <span class="field-hint">ログイン中のGmailアカウント番号（1つ目=0、2つ目=1…）</span>
+              </div>
+              <div class="from-mode-panel hidden" id="fromEmailPanel">
+                <select class="mail-select" id="selectFromAccount" title="登録済み送信元から選択">
+                  <option value="">-- 登録済みから選択 --</option>
+                </select>
+                <input type="email" class="mail-text-input" id="inputFromEmail" placeholder="例：my@company.co.jp（ログイン順がズレても指定アカウントで開きます）">
+                <button type="button" class="btn btn-sm" id="btnManageFromAccounts">⚙ 管理</button>
+              </div>
             </div>
           </div>
 
@@ -1075,6 +1169,31 @@
     </div>
   </div>
 
+  <!-- モーダル：送信元アカウント管理 -->
+  <div class="modal-backdrop" id="modalFromAccounts">
+    <div class="modal">
+      <div class="modal-header">
+        <span>⚙ 送信元アカウント（From）の管理</span>
+        <button class="icon-btn" data-close-modal="modalFromAccounts">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px; color:var(--text-sub);">
+          よく使う自分のGmailアドレスを登録しておくと、From欄のプルダウンから選択できます。<br>
+          ※メールアドレス指定モードで保存・コピー・起動したアドレスも自動で追加されます。
+        </div>
+        <div class="contact-add-row">
+          <input type="text" id="newFromLabel" placeholder="ラベル（任意・例：会社用）">
+          <input type="email" id="newFromEmail" placeholder="送信元メールアドレス（必須）">
+          <button class="btn btn-primary" id="btnAddFromAccount">＋ 追加</button>
+        </div>
+        <div class="contact-list" id="fromAccountList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close-modal="modalFromAccounts">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- トースト通知 -->
   <div class="toast" id="toast"></div>
 
@@ -1082,11 +1201,12 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = '0.11';
+      const APP_VERSION = '0.12';
       const STORAGE_KEYS = {
         templates: 'gmail_url_gen_templates_v1',
         draft: 'gmail_url_gen_draft_v1',
         contacts: 'gmail_url_gen_contacts_v1',
+        fromAccounts: 'gmail_url_gen_from_accounts_v1',
         sidebarCollapsed: 'gmail_url_gen_sidebar_v1',
         theme: 'gmail_url_gen_theme_v1'
       };
@@ -1111,6 +1231,8 @@
       // 状態管理
       let templates = [];
       let contacts = [];
+      let fromAccounts = [];
+      let fromMode = 'index'; // 'index' | 'email'
       let activeTemplateId = null;
       let contactPickTargetId = null; // null=管理モード, 文字列=対象inputのID
 
@@ -1124,7 +1246,14 @@
         templateList: document.getElementById('templateList'),
 
         inputTplName: document.getElementById('inputTplName'),
+        btnModeIndex: document.getElementById('btnModeIndex'),
+        btnModeEmail: document.getElementById('btnModeEmail'),
+        fromIndexPanel: document.getElementById('fromIndexPanel'),
+        fromEmailPanel: document.getElementById('fromEmailPanel'),
+        selectFromAccount: document.getElementById('selectFromAccount'),
         inputFrom: document.getElementById('inputFrom'),
+        inputFromEmail: document.getElementById('inputFromEmail'),
+        btnManageFromAccounts: document.getElementById('btnManageFromAccounts'),
         inputTo: document.getElementById('inputTo'),
         inputCc: document.getElementById('inputCc'),
         inputBcc: document.getElementById('inputBcc'),
@@ -1163,6 +1292,12 @@
         btnImportGoogleCsv: document.getElementById('btnImportGoogleCsv'),
         contactSearch: document.getElementById('contactSearch'),
         contactList: document.getElementById('contactList'),
+
+        modalFromAccounts: document.getElementById('modalFromAccounts'),
+        newFromLabel: document.getElementById('newFromLabel'),
+        newFromEmail: document.getElementById('newFromEmail'),
+        btnAddFromAccount: document.getElementById('btnAddFromAccount'),
+        fromAccountList: document.getElementById('fromAccountList'),
 
         btnExportJson: document.getElementById('btnExportJson'),
         btnImportJson: document.getElementById('btnImportJson'),
@@ -1277,6 +1412,7 @@
         try {
           localStorage.setItem(STORAGE_KEYS.templates, JSON.stringify(templates));
           localStorage.setItem(STORAGE_KEYS.contacts, JSON.stringify(contacts));
+          localStorage.setItem(STORAGE_KEYS.fromAccounts, JSON.stringify(fromAccounts));
         } catch (e) {
           console.error('保存エラー:', e);
         }
@@ -1311,6 +1447,15 @@
             collectContactsFromFields(SAMPLE_TEMPLATE.to, SAMPLE_TEMPLATE.cc, SAMPLE_TEMPLATE.bcc, true);
           }
 
+          const savedFromAccounts = localStorage.getItem(STORAGE_KEYS.fromAccounts);
+          if (savedFromAccounts) {
+            const parsedF = JSON.parse(savedFromAccounts);
+            fromAccounts = Array.isArray(parsedF) ? parsedF : [];
+          } else {
+            fromAccounts = [];
+          }
+          renderFromAccountSelect();
+
           const collapsed = localStorage.getItem(STORAGE_KEYS.sidebarCollapsed);
           if (collapsed === '1') {
             el.sidebar.classList.add('collapsed');
@@ -1334,11 +1479,32 @@
         }
       }
 
+      // From指定方式の切り替え
+      function setFromMode(mode, skipUpdate) {
+        fromMode = mode === 'email' ? 'email' : 'index';
+        el.btnModeIndex.classList.toggle('active', fromMode === 'index');
+        el.btnModeEmail.classList.toggle('active', fromMode === 'email');
+        el.fromIndexPanel.classList.toggle('hidden', fromMode !== 'index');
+        el.fromEmailPanel.classList.toggle('hidden', fromMode !== 'email');
+        if (fromMode === 'email') {
+          syncFromSelectValue();
+        }
+        if (!skipUpdate) {
+          updateOutput();
+          saveDraft();
+        }
+      }
+
       // フォーム操作
       function getFormData() {
+        const fromIndex = el.inputFrom.value === '' ? '0' : String(Math.max(0, parseInt(el.inputFrom.value, 10) || 0));
+        const fromEmail = el.inputFromEmail.value.trim();
         return {
           name: el.inputTplName.value,
-          from: el.inputFrom.value === '' ? '0' : String(Math.max(0, parseInt(el.inputFrom.value, 10) || 0)),
+          from: fromMode === 'email' ? fromEmail : fromIndex,
+          fromMode: fromMode,
+          fromIndex: fromIndex,
+          fromEmail: fromEmail,
           to: el.inputTo.value,
           cc: el.inputCc.value,
           bcc: el.inputBcc.value,
@@ -1350,7 +1516,16 @@
 
       function setFormData(data) {
         el.inputTplName.value = data.name || '';
-        el.inputFrom.value = (data.from !== undefined && data.from !== '') ? data.from : '0';
+        const rawFrom = (data.from !== undefined && data.from !== null) ? String(data.from).trim() : '0';
+        const mode = data.fromMode ? data.fromMode : (rawFrom.includes('@') ? 'email' : 'index');
+        if (mode === 'email') {
+          el.inputFrom.value = (data.fromIndex !== undefined && data.fromIndex !== '') ? data.fromIndex : '0';
+          el.inputFromEmail.value = (data.fromEmail !== undefined) ? data.fromEmail : (rawFrom.includes('@') ? rawFrom : '');
+        } else {
+          el.inputFrom.value = (data.fromIndex !== undefined && data.fromIndex !== '') ? data.fromIndex : (rawFrom !== '' && !rawFrom.includes('@') ? rawFrom : '0');
+          el.inputFromEmail.value = (data.fromEmail !== undefined) ? data.fromEmail : '';
+        }
+        setFromMode(mode, true);
         el.inputTo.value = data.to || '';
         el.inputCc.value = data.cc || '';
         el.inputBcc.value = data.bcc || '';
@@ -1372,8 +1547,9 @@
       }
 
       function buildGmailUrl(data) {
-        const accNum = (data.from !== undefined && data.from !== '') ? String(Math.max(0, parseInt(data.from, 10) || 0)) : '0';
-        const params = ['view=cm'];
+        const rawFrom = String(data.from !== undefined && data.from !== null ? data.from : '0').trim();
+        const isEmailMode = data.fromMode === 'email' || rawFrom.includes('@');
+        const params = [];
         const addParam = (key, val) => {
           const normalized = String(val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
           if (normalized !== '') {
@@ -1381,12 +1557,20 @@
           }
         };
 
+        if (isEmailMode && rawFrom !== '') {
+          params.push('authuser=' + encodeURIComponent(rawFrom));
+        }
+        params.push('view=cm');
         addParam('to', data.to.trim());
         addParam('cc', data.cc.trim());
         addParam('bcc', data.bcc.trim());
         addParam('su', data.subject);
         addParam('body', getCombinedBody(data.body, data.signature));
 
+        if (isEmailMode) {
+          return `https://mail.google.com/mail/?${params.join('&')}`;
+        }
+        const accNum = rawFrom !== '' ? String(Math.max(0, parseInt(rawFrom, 10) || 0)) : '0';
         return `https://mail.google.com/mail/u/${accNum}/?${params.join('&')}`;
       }
 
@@ -1506,12 +1690,24 @@
           el.inputTplName.value = name;
         }
 
+        const savePayload = {
+          name: name,
+          from: data.from,
+          to: data.to,
+          cc: data.cc,
+          bcc: data.bcc,
+          subject: data.subject,
+          body: data.body,
+          signature: data.signature
+        };
+
         const now = new Date().toISOString();
         if (!asNew && activeTemplateId) {
           const idx = templates.findIndex(t => t.id === activeTemplateId);
           if (idx !== -1) {
-            templates[idx] = Object.assign({}, templates[idx], data, { name, updatedAt: now });
+            templates[idx] = Object.assign({}, templates[idx], savePayload, { updatedAt: now });
             collectContactsFromFields(data.to, data.cc, data.bcc);
+            collectFromAccountIfEmail(data);
             saveToStorage();
             saveDraft();
             renderTemplateList();
@@ -1520,7 +1716,7 @@
           }
         }
 
-        const newTpl = Object.assign({}, data, {
+        const newTpl = Object.assign({}, savePayload, {
           id: generateId('tpl'),
           name: asNew && activeTemplateId ? (name.endsWith('（コピー）') ? name : name) : name,
           updatedAt: now
@@ -1528,6 +1724,7 @@
         templates.unshift(newTpl);
         activeTemplateId = newTpl.id;
         collectContactsFromFields(data.to, data.cc, data.bcc);
+        collectFromAccountIfEmail(data);
         saveToStorage();
         saveDraft();
         renderTemplateList();
@@ -1567,10 +1764,14 @@
       }
 
       function startNewTemplate() {
+        const current = getFormData();
         activeTemplateId = null;
         setFormData({
           name: '',
-          from: el.inputFrom.value || '0',
+          from: current.from,
+          fromMode: current.fromMode,
+          fromIndex: current.fromIndex,
+          fromEmail: current.fromEmail,
           to: '',
           cc: '',
           bcc: '',
@@ -1752,6 +1953,108 @@
         showToast(`${contact.name || contact.email} を追加しました`);
       }
 
+      // 送信元アカウント（From）管理
+      function upsertFromAccount(label, email) {
+        const cleanEmail = String(email || '').trim();
+        const cleanLabel = String(label || '').trim();
+        if (!cleanEmail || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(cleanEmail)) return false;
+
+        const key = cleanEmail.toLowerCase();
+        const existing = fromAccounts.find(a => a.email.toLowerCase() === key);
+        if (existing) {
+          if (!existing.label && cleanLabel) {
+            existing.label = cleanLabel;
+            return true;
+          }
+          return false;
+        }
+        fromAccounts.push({
+          id: generateId('frm'),
+          label: cleanLabel,
+          email: cleanEmail
+        });
+        return true;
+      }
+
+      function collectFromAccountIfEmail(data) {
+        if (data.fromMode !== 'email') return false;
+        const email = String(data.fromEmail || data.from || '').trim();
+        if (!email) return false;
+        if (upsertFromAccount('', email)) {
+          saveToStorage();
+          renderFromAccountSelect();
+          return true;
+        }
+        return false;
+      }
+
+      function syncFromSelectValue() {
+        const current = el.inputFromEmail.value.trim().toLowerCase();
+        const matched = fromAccounts.find(a => a.email.toLowerCase() === current);
+        el.selectFromAccount.value = matched ? matched.email : '';
+      }
+
+      function renderFromAccountSelect() {
+        el.selectFromAccount.innerHTML = '<option value="">-- 登録済みから選択 --</option>';
+        fromAccounts.forEach(acc => {
+          const opt = document.createElement('option');
+          opt.value = acc.email;
+          opt.textContent = acc.label ? `${acc.label} (${acc.email})` : acc.email;
+          el.selectFromAccount.appendChild(opt);
+        });
+        syncFromSelectValue();
+      }
+
+      function renderFromAccountList() {
+        el.fromAccountList.innerHTML = '';
+        if (fromAccounts.length === 0) {
+          el.fromAccountList.innerHTML = '<div class="empty-list-msg">登録されている送信元アカウントがありません</div>';
+          return;
+        }
+
+        fromAccounts.forEach(acc => {
+          const row = document.createElement('div');
+          row.className = 'contact-item';
+          const displayLabel = acc.label ? escapeHtml(acc.label) : '<span style="color:var(--text-sub); font-weight:400;">（ラベル未設定）</span>';
+          row.innerHTML = `
+            <div class="contact-info">
+              <div class="contact-name">${displayLabel}</div>
+              <div class="contact-email">${escapeHtml(acc.email)}</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm btn-edit">ラベル編集</button>
+              <button class="btn btn-sm btn-danger btn-del">削除</button>
+            </div>
+          `;
+          row.querySelector('.btn-edit').addEventListener('click', () => {
+            const newLabel = prompt(`「${acc.email}」のラベル名を入力してください（例：会社用・空欄可）:`, acc.label || '');
+            if (newLabel === null) return;
+            acc.label = newLabel.trim();
+            saveToStorage();
+            renderFromAccountSelect();
+            renderFromAccountList();
+            showToast('ラベルを更新しました');
+          });
+          row.querySelector('.btn-del').addEventListener('click', () => {
+            if (!confirm(`「${acc.label || acc.email}」を送信元リストから削除しますか？`)) return;
+            fromAccounts = fromAccounts.filter(item => item.id !== acc.id);
+            saveToStorage();
+            renderFromAccountSelect();
+            renderFromAccountList();
+            showToast('送信元リストから削除しました');
+          });
+          el.fromAccountList.appendChild(row);
+        });
+      }
+
+      function openFromAccountsModal() {
+        el.newFromLabel.value = '';
+        el.newFromEmail.value = '';
+        renderFromAccountList();
+        el.modalFromAccounts.classList.add('open');
+        el.newFromEmail.focus();
+      }
+
       // 既存URL逆変換
       function executeReverseUrl() {
         const raw = el.reverseUrlInput.value.trim();
@@ -1761,14 +2064,29 @@
         }
         try {
           const parsedUrl = new URL(raw);
-          const uMatch = parsedUrl.pathname.match(/\/u\/(\d+)\//);
-          const fromNum = uMatch ? uMatch[1] : '0';
           const sp = parsedUrl.searchParams;
+          const authuser = (sp.get('authuser') || '').trim();
+          const uMatch = parsedUrl.pathname.match(/\/u\/(\d+)\//);
+
+          let mode = 'index';
+          let fromVal = uMatch ? uMatch[1] : '0';
+          if (authuser) {
+            if (authuser.includes('@')) {
+              mode = 'email';
+              fromVal = authuser;
+            } else if (/^\d+$/.test(authuser)) {
+              mode = 'index';
+              fromVal = authuser;
+            }
+          }
 
           activeTemplateId = null;
           setFormData({
             name: el.inputTplName.value || 'URLから読み込み',
-            from: fromNum,
+            from: fromVal,
+            fromMode: mode,
+            fromIndex: mode === 'index' ? fromVal : '0',
+            fromEmail: mode === 'email' ? fromVal : '',
             to: sp.get('to') || '',
             cc: sp.get('cc') || '',
             bcc: sp.get('bcc') || '',
@@ -1792,7 +2110,8 @@
           version: APP_VERSION,
           exportedAt: new Date().toISOString(),
           templates: templates,
-          contacts: contacts
+          contacts: contacts,
+          fromAccounts: fromAccounts
         };
         downloadFile(JSON.stringify(payload, null, 2), `gmail_templates_${getDateStamp()}.json`, 'application/json;charset=utf-8');
         showToast('JSONファイルを書き出しました');
@@ -1805,13 +2124,14 @@
             const parsed = JSON.parse(reader.result);
             const importedTpls = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.templates) ? parsed.templates : null);
             const importedContacts = (!Array.isArray(parsed) && Array.isArray(parsed.contacts)) ? parsed.contacts : [];
+            const importedFromAccounts = (!Array.isArray(parsed) && Array.isArray(parsed.fromAccounts)) ? parsed.fromAccounts : [];
 
             if (!importedTpls) {
               throw new Error('テンプレート配列が見つかりません');
             }
 
             const overwrite = confirm(
-              `テンプレート ${importedTpls.length}件、アドレス帳 ${importedContacts.length}件 を読み込みます。\n\n` +
+              `テンプレート ${importedTpls.length}件、アドレス帳 ${importedContacts.length}件、送信元 ${importedFromAccounts.length}件 を読み込みます。\n\n` +
               `【OK】現在のデータをすべて上書きする\n` +
               `【キャンセル】現在のデータに追加（マージ）する`
             );
@@ -1832,15 +2152,19 @@
             if (overwrite) {
               templates = normalizedTpls;
               contacts = [];
+              fromAccounts = [];
               importedContacts.forEach(c => upsertContact(c.name, c.email));
+              importedFromAccounts.forEach(a => upsertFromAccount(a.label, a.email));
               activeTemplateId = templates.length > 0 ? templates[0].id : null;
               if (activeTemplateId) loadTemplateToForm(activeTemplateId);
             } else {
               templates = normalizedTpls.concat(templates);
               importedContacts.forEach(c => upsertContact(c.name, c.email));
+              importedFromAccounts.forEach(a => upsertFromAccount(a.label, a.email));
             }
 
             saveToStorage();
+            renderFromAccountSelect();
             renderTemplateList();
             showToast(`JSONを読み込みました（テンプレート ${normalizedTpls.length}件）`);
           } catch (e) {
@@ -2046,11 +2370,39 @@
           applyTheme(current === 'dark' ? 'light' : 'dark');
         });
 
+        // From指定方式切替＆プルダウン操作
+        el.btnModeIndex.addEventListener('click', () => setFromMode('index'));
+        el.btnModeEmail.addEventListener('click', () => setFromMode('email'));
+        el.selectFromAccount.addEventListener('change', () => {
+          if (el.selectFromAccount.value) {
+            el.inputFromEmail.value = el.selectFromAccount.value;
+            updateOutput();
+            saveDraft();
+          }
+        });
+        el.btnManageFromAccounts.addEventListener('click', openFromAccountsModal);
+        el.btnAddFromAccount.addEventListener('click', () => {
+          const label = el.newFromLabel.value.trim();
+          const email = el.newFromEmail.value.trim();
+          if (!email || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email)) {
+            alert('正しいメールアドレスを入力してください。');
+            return;
+          }
+          upsertFromAccount(label, email);
+          el.newFromLabel.value = '';
+          el.newFromEmail.value = '';
+          saveToStorage();
+          renderFromAccountSelect();
+          renderFromAccountList();
+          showToast('送信元アカウントを追加しました');
+        });
+
         // リアルタイムURL更新＆下書き保存
-        [el.inputTplName, el.inputFrom, el.inputTo, el.inputCc, el.inputBcc, el.inputSubject, el.inputBody, el.inputSignature].forEach(input => {
+        [el.inputTplName, el.inputFrom, el.inputFromEmail, el.inputTo, el.inputCc, el.inputBcc, el.inputSubject, el.inputBody, el.inputSignature].forEach(input => {
           input.addEventListener('input', () => {
             if (input === el.inputBody) autoResizeBody();
             if (input === el.inputSignature) autoResizeSignature();
+            if (input === el.inputFromEmail) syncFromSelectValue();
             updateOutput();
             saveDraft();
           });
@@ -2064,7 +2416,7 @@
         el.btnClearForm.addEventListener('click', () => {
           if (!confirm('現在の入力内容をすべてクリアしますか？（保存済みテンプレート自体は消えません）')) return;
           activeTemplateId = null;
-          setFormData({ name: '', from: '0', to: '', cc: '', bcc: '', subject: '', body: '', signature: '' });
+          setFormData({ name: '', from: '0', fromMode: 'index', fromIndex: '0', fromEmail: '', to: '', cc: '', bcc: '', subject: '', body: '', signature: '' });
           saveDraft();
           renderTemplateList();
           showToast('入力欄をクリアしました');
@@ -2076,12 +2428,14 @@
         el.btnCopyUrl.addEventListener('click', () => {
           const data = getFormData();
           collectContactsFromFields(data.to, data.cc, data.bcc);
+          collectFromAccountIfEmail(data);
           copyToClipboard(el.outputUrl.value, 'GmailテンプレートURLをコピーしました');
         });
 
         el.btnOpenGmail.addEventListener('click', () => {
           const data = getFormData();
           collectContactsFromFields(data.to, data.cc, data.bcc);
+          collectFromAccountIfEmail(data);
           const url = el.outputUrl.value;
           if (url.length > LIMIT_WARN) {
             if (!confirm('URLが7,500文字を超えているため、Gmail側でエラーになる可能性があります。このまま開きますか？')) {
@@ -2156,6 +2510,7 @@
       // 初期化
       loadFromStorage();
       bindEvents();
+      renderFromAccountSelect();
       renderTemplateList();
       autoResizeBody();
       autoResizeSignature();
